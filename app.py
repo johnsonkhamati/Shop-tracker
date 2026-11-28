@@ -20,7 +20,7 @@ PAGE = """
 {% if msg %}<p style="color:#b00">{{ msg }}</p>{% endif %}
 
 <h3>Add product</h3>
-<form method="post" action="/add">
+<form method="post" action="{{ request.script_root }}/add">
   <input name="name" placeholder="Name" required>
   <input name="price" type="number" step="0.01" placeholder="Price" required>
   <input name="stock" type="number" placeholder="Stock" required>
@@ -28,7 +28,7 @@ PAGE = """
 </form>
 
 <h3>Record sale</h3>
-<form method="post" action="/sell">
+<form method="post" action="{{ request.script_root }}/sell">
   <select name="product_id">
     {% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
   </select>
@@ -68,7 +68,7 @@ def add():
                  (request.form["name"], request.form["price"], request.form["stock"]))
     conn.commit()
     conn.close()
-    return redirect("/")
+    return redirect(request.script_root + "/")
 
 @app.route("/sell", methods=["POST"])
 def sell():
@@ -78,9 +78,9 @@ def sell():
     p = conn.execute("SELECT stock FROM products WHERE id = ?", (pid,)).fetchone()
     if p is None or p["stock"] < qty:
         conn.close()
-        return redirect("/?msg=Not enough stock")
+        return redirect(request.script_root + "/?msg=Not enough stock")
     conn.execute("INSERT INTO sales (product_id, quantity) VALUES (?, ?)", (pid, qty))
     conn.execute("UPDATE products SET stock = stock - ? WHERE id = ?", (qty, pid))
     conn.commit()
     conn.close()
-    return redirect("/")
+    return redirect(request.script_root + "/")
